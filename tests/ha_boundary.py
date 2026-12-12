@@ -88,6 +88,11 @@ def install_when_missing():
     module("homeassistant.components")
     module("homeassistant.components.climate", ClimateEntity=ClimateEntity)
     module(
+        "homeassistant.components.binary_sensor",
+        BinarySensorEntity=type("BinarySensorEntity", (), {}),
+        BinarySensorDeviceClass=type("BinarySensorDeviceClass", (), {"RUNNING": "running"}),
+    )
+    module(
         "homeassistant.components.sensor",
         SensorEntity=SensorEntity,
         SensorDeviceClass=SensorDeviceClass,

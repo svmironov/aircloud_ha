@@ -296,6 +296,13 @@ class AirCloudApi:
             self._update_timestamps[family_id] = asyncio.get_running_loop().time()
             return devices
 
+    def get_fresh_cached_devices(self, family_id: int, max_age: float) -> list[dict[str, Any]] | None:
+        """Return cached devices for a family if refreshed within max_age seconds, else None."""
+        last_update = self._update_timestamps.get(family_id)
+        if last_update is None or asyncio.get_running_loop().time() - last_update > max_age:
+            return None
+        return self._get_cached_family_devices(family_id)
+
     def _get_cached_family_devices(self, family_id: int) -> list[dict[str, Any]]:
         return [
             dev for dev_id, dev in self._device_cache.items()

@@ -12,6 +12,10 @@ from .const import API, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
+# Fall back to a cloud fetch only if the climate entity has not refreshed the cache lately
+# (e.g. it is disabled).
+CACHE_MAX_AGE = 120.0
+
 class AirCloudFrostWashBinarySensor(BinarySensorEntity):
 
     _attr_has_entity_name = True
@@ -45,7 +49,12 @@ class AirCloudFrostWashBinarySensor(BinarySensorEntity):
         return False
 
     async def async_update(self) -> None:
-        devices = await self._api.load_climate_data(self._family_id)
+        # The climate entity of the same device already polls the cloud and fills the
+        # shared cache; reading it avoids a second slow WebSocket fetch (or waiting on
+        # the family lock) that made Home Assistant report "taking over 10 seconds".
+        devices = self._api.get_fresh_cached_devices(self._family_id, CACHE_MAX_AGE)
+        if devices is None:
+            devices = await self._api.load_climate_data(self._family_id)
         for device in devices:
             if device.get("id") == self._device_id:
                 self._attr_is_on = self._check_is_on(device)
